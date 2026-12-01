@@ -719,10 +719,10 @@
         <div class="card-title">🧭 Başlangıç: Günlük Rutinin</div>
         <span id="step0StatusChip" style="font-size:0.72rem; color:var(--amber); font-weight:800;">Seçim Bekleniyor</span>
       </div>
-      <div class="card-sub">Başlamadan önce kendi günlük durumuna göre aşağıdaki 4 alanı işaretle:</div>
+      
 
       <div style="font-size:0.78rem; font-weight:700; color:var(--gold); margin-bottom:6px; display:flex; justify-content:space-between;">
-        <span>1. Şu Anki Modun ve Enerjin (Alana Dokun):</span>
+        <span>1. Şu Anki Modun (Alana Dokun):</span>
         <span id="radarReadout" style="color:var(--amber);">Seçilmedi</span>
       </div>
       <div class="radar-wrap" id="radarBox">
@@ -736,12 +736,12 @@
 
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
         <div id="boxBreakMin" style="background:var(--surface-2); padding:10px; border-radius:10px; border:1.5px solid #333; transition: all 0.2s;">
-          <div style="font-size:0.73rem; color:var(--muted);">⏱ Öğle Arası Boş Süren:</div>
+          <div style="font-size:0.73rem; color:var(--gold);">⏱ <b> Öğle Arası Boş Süren:<b> </div>
           <div style="font-size:0.88rem; font-weight:800; color:var(--amber); margin:4px 0;" id="lblBreakMin">Seçilmedi</div>
           <input type="range" id="sliderBreakMin" min="30" max="90" step="5" value="40">
         </div>
         <div id="boxNormBudget" style="background:var(--surface-2); padding:10px; border-radius:10px; border:1.5px solid #333; transition: all 0.2s;">
-          <div style="font-size:0.73rem; color:var(--muted);">💳 Günlük Yemek Bütçen:</div>
+          <div style="font-size:0.73rem; color:var(--gold);">💳 <b>Günlük Yemek Bütçen:<b> </div>
           <div style="font-size:0.88rem; font-weight:800; color:var(--amber); margin:4px 0;" id="lblNormBudget">Seçilmedi</div>
           <input type="range" id="sliderNormBudget" min="120" max="500" step="10" value="240">
         </div>
@@ -782,11 +782,11 @@
   <div class="screen" id="scr1">
     <div class="card" id="scr1Card">
       <div class="card-header-row">
-        <div class="card-title" id="qStageTitle">🏆 1. Adım: En Cazip Yemeği Seç</div>
+        <div class="card-title" id="qStageTitle">🏆 Öğle yemeği için hangisini seçerdin? Fiyatı ve süresini de düşünerek dokun.</div>
         <button type="button" class="undo-btn" id="btnUndoQuizei" disabled onclick="undoQuizeiMatch()">↩ Geri Al</button>
       </div>
       <div class="card-sub">
-        Öğle yemeği için <b>hangisini seçerdin?</b> Fiyatı ve süresini de düşünerek dokun, kazanan bir üst tura çıksın. <b>İkisi arasında kararsız kaldıysan alttan karıştırabilirsin.<b>
+         <b>İkisi arasında kararsız kaldıysan alttan karıştırabilirsin.<b>
       </div>
 
       <!-- SADE 4 AŞAMALI TUR GÖSTERGESİ -->
@@ -813,7 +813,7 @@
       </div>
 
       <button type="button" class="shuffle-btn" id="btnShuffleQuizei" onclick="shuffleQuizeiPair()">
-        🔀 İkisini de Seviyorum — Karıştır (Shuffle)
+        🔀 İkisini de Seviyorum — Karıştır 
       </button>
       <div class="shuffle-toast" id="shuffleToast"></div>
     </div>
