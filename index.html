@@ -823,11 +823,11 @@
   <div class="screen" id="scr2">
     <div class="card">
       <div class="card-header-row">
-        <div class="card-title">💳 2. Adım: 5 Günlük Yemek Planın</div>
+        <div class="card-title">💳 5 Günlük Yemek Planın</div>
         <button type="button" class="undo-btn" id="btnResetBudgetPlan" onclick="resetBudgetPlan()">↺ Temizle</button>
       </div>
       <div class="card-sub">
-        Az önceki turnuvadan çıkan <b>İlk 5 Favorin</b> aşağıda. Haftalık bütçeni aşmadan her gün için 1 seçenek işaretle:
+        Az önceki turnuvadan çıkan <b>ilk 5 Favorin</b> aşağıda. Haftalık bütçeni aşmadan her gün için 1 seçenek işaretle:
       </div>
 
       <div class="wallet-card-simple" id="walletCardSimple">
@@ -866,7 +866,7 @@
   <div class="screen" id="scr3">
     <div class="card">
       <div class="card-header-row">
-        <div class="card-title">⭐ 3. Adım: Senin İçin En Önemlisi Hangisi?</div>
+        <div class="card-title">⭐ Senin İçin En Önemlisi Hangisi?</div>
       </div>
       <div class="card-sub">Öğle yemeği seçerken senin için belirleyici olan <b>en önemli 1 özelliği</b> seç:</div>
       <div class="big-choice-grid" id="bestPriorityGrid"></div>
@@ -880,7 +880,7 @@
   <div class="screen" id="scr4">
     <div class="card">
       <div class="card-header-row">
-        <div class="card-title">⏳ 4. Adım: Yeme Alışkanlığın & Sabır Sınırın</div>
+        <div class="card-title">⏳ Yeme Alışkanlığın & Sabır Sınırın</div>
         <span id="habitProgressBadge" style="font-size:0.74rem; color:var(--amber); font-weight:800;">0 / 2</span>
       </div>
       <div class="card-sub">Kendine en yakın gelen emoji kartına dokunarak aşağıdaki 2 kısa soruyu yanıtla:</div>
@@ -902,7 +902,7 @@
   <div class="screen" id="scr5">
     <div class="card">
       <div class="card-header-row">
-        <div class="card-title">🎭 5. Adım: Farklı Durumlarda Tercihin <span id="moodStepCount" style="color:var(--text);">(1 / 5)</span></div>
+        <div class="card-title">🎭 Farklı Durumlarda Tercihin <span id="moodStepCount" style="color:var(--text);">(1 / 5)</span></div>
         <button type="button" class="undo-btn" id="btnUndoMood" disabled onclick="undoMoodStep()">↩ Önceki Soru</button>
       </div>
       <div class="step-dots-bar" id="moodStepDots"></div>
@@ -1631,7 +1631,7 @@
     }
 
     const titleEl = document.getElementById("qStageTitle");
-    titleEl.textContent = `🍽️ 1. Adım: Hangisi Daha Cazip?`;
+    titleEl.textContent = `🍽️  Öğle yemeği için hangisini seçerdin? Fiyatı ve süresini de düşünerek dokun.`;
     titleEl.style.color = theme.color;
 
     document.getElementById("roundLabelText").textContent = theme.label;
@@ -1672,8 +1672,8 @@
     if (remainingInRound >= 4) {
       shuffleBtn.disabled = false;
       shuffleBtn.textContent = remainingInRound >= 6
-        ? `🔀 İkisini de Seviyorum — Karıştır (Seçilmemiş ${remainingInRound - 2} yemekten yeni 2'li getir)`
-        : `🔀 İkisini de Seviyorum — Eşleşmeleri Karıştır (Son 4 yemek)`;
+        ? `🔀 İkisini de Seviyorum — Karıştır `
+        : `🔀 İkisini de Seviyorum — Eşleşmeleri Karıştır `;
     } else {
       shuffleBtn.disabled = true;
       shuffleBtn.textContent = qMatchIdx === 14
@@ -1946,7 +1946,7 @@
             <div>
               <div style="font-weight:800; font-size:0.9rem; color:var(--text);">${m.emoji} ${m.name}</div>
               <div style="font-size:0.72rem; color:var(--muted); margin-top:2px;">
-                Bu gün için hangisini tercih edersin?
+                Bugün için hangisini tercih edersin?
               </div>
             </div>
           </div>
