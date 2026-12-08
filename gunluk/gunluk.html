@@ -1,0 +1,1525 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#121212">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Kampüs AI — Günlük Öğle Yemeği Kaydı</title>
+  <!-- SUPABASE JS KÜTÜPHANESİ -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #121212;
+      --surface: #1A1A1A;
+      --surface-2: #242424;
+      --text: #F9F6EE;
+      --muted: #9E9E9E;
+      --gold: #D4AF37;
+      --gold-dim: rgba(212, 175, 55, 0.16);
+      --green: #2ECC71;
+      --green-dim: rgba(46, 204, 113, 0.16);
+      --amber: #F39C12;
+      --red: #E74C3C;
+      --red-dim: rgba(231, 76, 60, 0.16);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      -webkit-touch-callout: none;
+      overscroll-behavior-y: contain;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background-color: var(--bg);
+      background-image: radial-gradient(circle at 50% 0%, #1f1c14 0%, #121212 70%);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 12px;
+      min-height: 100vh;
+      min-height: 100dvh;
+    }
+
+    button,
+    .user-pill,
+    .repeat-banner,
+    .opt-btn,
+    .meal-chip,
+    .toggle-bar {
+      cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 540px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-bottom: 34px;
+    }
+
+    /* SÜRGÜ TASARIMI */
+    input[type="range"] {
+      height: 32px;
+      background: transparent;
+      cursor: pointer;
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 8px;
+      background: #333;
+      border-radius: 4px;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--gold);
+      border: 2.5px solid var(--text);
+      margin-top: -9px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.65);
+    }
+
+    /* ÜST BAR */
+    .top-bar {
+      background: rgba(24, 24, 24, 0.96);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1.5px solid #2e2e2e;
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: -webkit-sticky;
+      position: sticky;
+      top: 8px;
+      z-index: 50;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.75);
+    }
+
+    .top-row-1 {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .user-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-2);
+      border: 1px solid #3c3c3c;
+      padding: 5px 10px;
+      border-radius: 99px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .user-pill:hover { border-color: var(--gold); }
+
+    .badges-right { display: flex; align-items: center; gap: 6px; }
+
+    .weather-pill {
+      background: #17212b;
+      border: 1px solid #29435c;
+      color: #82ccdd;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 99px;
+    }
+
+    .streak-pill {
+      background: var(--gold-dim);
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 99px;
+    }
+
+    .streak-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.69rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .streak-bar-bg {
+      width: 100%;
+      height: 7px;
+      background: var(--surface-2);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .streak-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--amber), var(--gold), var(--green));
+      border-radius: 99px;
+      width: 4%;
+      transition: width 0.35s ease;
+    }
+
+    /* DÜNKÜYLE AYNI KISAYOLU */
+    .repeat-banner {
+      display: none;
+      background: linear-gradient(135deg, #241f10 0%, #191919 100%);
+      border: 1.5px solid var(--gold);
+      border-radius: 12px;
+      padding: 10px 12px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .repeat-banner:active { transform: scale(0.98); }
+    .repeat-btn-tag {
+      background: var(--gold);
+      color: #121212;
+      font-weight: 800;
+      font-size: 0.72rem;
+      padding: 6px 10px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+
+    /* SORU KARTLARI */
+    .card {
+      background: var(--surface);
+      border: 1.5px solid #2b2b2b;
+      border-radius: var(--radius);
+      padding: 14px;
+      transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+    }
+    .card.completed { border-color: rgba(46, 204, 113, 0.5); }
+    .card.card-missing {
+      border-color: var(--red) !important;
+      box-shadow: 0 0 0 2px rgba(231, 76, 60, 0.35), 0 0 14px rgba(231, 76, 60, 0.25) !important;
+      background-color: rgba(231, 76, 60, 0.08) !important;
+    }
+
+    .q-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+    .q-title { font-size: 0.9rem; font-weight: 800; color: var(--gold); }
+    .q-status {
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .card.completed .q-status { background: var(--green-dim); color: var(--green); }
+    .card.card-missing .q-status { background: var(--red-dim); color: #ff7675; }
+
+    .q-sub {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+      line-height: 1.38;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+
+    .opt-btn {
+      background: var(--surface-2);
+      border: 1.5px solid #383838;
+      border-radius: 10px;
+      padding: 10px 6px;
+      color: var(--text);
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      transition: all 0.14s;
+    }
+    .opt-btn.span-full { grid-column: span 2; }
+    .opt-btn:hover { border-color: #555; }
+    .opt-btn:active { transform: scale(0.97); }
+    .opt-btn .emo { font-size: 1.45rem; line-height: 1.1; }
+    .opt-btn .sub { font-size: 0.64rem; color: var(--muted); font-weight: 500; line-height: 1.25; }
+    .opt-btn.selected {
+      background: var(--gold-dim);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+    .opt-btn.selected .sub { color: #e8d084; }
+
+    /* SORU 2: 16 YEMEK KARTLARI */
+    .meal-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+    }
+    .meal-chip {
+      background: var(--surface-2);
+      border: 1.5px solid #383838;
+      border-radius: 10px;
+      padding: 7px 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: all 0.15s;
+    }
+    .meal-chip:hover { border-color: #555; }
+    .meal-chip:active { transform: scale(0.98); }
+    .meal-chip.selected {
+      border-color: var(--gold);
+      background: var(--gold-dim);
+      color: var(--gold);
+    }
+    .meal-chip-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .meal-chip-name {
+      font-size: 0.77rem;
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .tiny-thumb {
+      width: 36px;
+      height: 36px;
+      min-width: 36px;
+      min-height: 36px;
+      border-radius: 7px;
+      object-fit: cover;
+      flex-shrink: 0;
+      display: block;
+      background: #181612;
+      border: 1px solid #383838;
+    }
+    .meal-check-dot {
+      font-size: 0.8rem;
+      font-weight: 900;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .meal-chip.selected .meal-check-dot { color: var(--gold); }
+
+    /* FİYAT SÜRGÜ BARI KUTUSU */
+    .price-slider-panel {
+      display: none;
+      margin-top: 11px;
+      background: #151410;
+      border: 1.5px solid rgba(212, 175, 55, 0.5);
+      border-radius: 11px;
+      padding: 11px 12px;
+      animation: fadeIn 0.2s ease;
+    }
+    .price-slider-panel.show { display: block; }
+    .price-bar-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .price-bar-meal-lbl {
+      font-size: 0.77rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .price-val-badge {
+      color: var(--gold);
+      font-size: 0.92rem;
+      font-weight: 900;
+      background: #141414;
+      border: 1px solid rgba(212, 175, 55, 0.55);
+      padding: 3px 10px;
+      border-radius: 7px;
+      white-space: nowrap;
+    }
+    .price-scale-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.66rem;
+      color: var(--muted);
+      margin-top: -1px;
+    }
+
+    /* ÖĞLEDEN SONRA LAB / DERS TOGGLE */
+    .toggle-bar {
+      margin-top: 9px;
+      background: #161616;
+      border: 1.5px solid #343434;
+      border-radius: 10px;
+      padding: 9px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.76rem;
+      font-weight: 700;
+      transition: all 0.15s;
+    }
+    .toggle-bar.active {
+      background: rgba(243, 156, 18, 0.15);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+    .toggle-switch {
+      width: 36px; height: 20px; background: #3a3a3a;
+      border-radius: 99px; position: relative; transition: background 0.2s; flex-shrink: 0;
+    }
+    .toggle-switch::after {
+      content: ""; position: absolute; top: 2px; left: 2px;
+      width: 16px; height: 16px; background: #fff; border-radius: 50%; transition: transform 0.2s;
+    }
+    .toggle-bar.active .toggle-switch { background: var(--amber); }
+    .toggle-bar.active .toggle-switch::after { transform: translateX(16px); }
+
+    .text-inp {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid #444;
+      border-radius: 8px;
+      padding: 9px 11px;
+      color: var(--text);
+      font-size: 16px;
+      user-select: text;
+      -webkit-user-select: text;
+      -webkit-appearance: none;
+    }
+    .text-inp:focus { outline: none; border-color: var(--gold); }
+
+    /* MEMNUNİYET RENKLERİ */
+    .rating-btn { padding: 12px 6px; }
+    .rating-btn.r-5.selected { background: var(--green-dim); border-color: var(--green); color: var(--green); }
+    .rating-btn.r-3.selected { background: var(--gold-dim); border-color: var(--gold); color: var(--gold); }
+    .rating-btn.r-1.selected { background: var(--red-dim); border-color: var(--red); color: #ff7675; }
+
+    /* GÖNDER VE SONUÇ */
+    .submit-btn {
+      width: 100%;
+      padding: 14px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, var(--gold), #bfa33a);
+      color: #121212;
+      font-size: 0.94rem;
+      font-weight: 900;
+      transition: all 0.2s;
+      box-shadow: 0 4px 15px rgba(212, 175, 55, 0.25);
+      -webkit-appearance: none;
+    }
+    .submit-btn.ready {
+      background: linear-gradient(135deg, #2ECC71, #27AE60);
+      color: #0e1a12;
+      box-shadow: 0 4px 16px rgba(46, 204, 113, 0.32);
+    }
+    .submit-btn:active:not(:disabled) { transform: scale(0.99); }
+    .submit-btn:disabled {
+      opacity: 0.55;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .result-panel {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+      background: var(--surface);
+      border: 1.5px solid var(--green);
+      border-radius: var(--radius);
+      padding: 22px 16px;
+      animation: fadeIn 0.25s ease;
+    }
+    .result-panel.show { display: flex; }
+
+    .sec-btn {
+      background: var(--surface-2);
+      border: 1px solid #444;
+      color: var(--text);
+      padding: 11px 16px;
+      border-radius: 9px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      width: 100%;
+    }
+    .sec-btn:hover { border-color: var(--gold); }
+
+    /* KULLANICI RUMUZ MODAL */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      z-index: 99;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--surface);
+      border: 1.5px solid var(--gold);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 360px) {
+      .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ÜST BAR: KULLANICI ID, CANLI HAVA DURUMU VE 30 GÜNLÜK SERİ -->
+  <div class="top-bar">
+    <div class="top-row-1">
+      <div class="user-pill" onclick="openUserModal()" title="Rumuzunu değiştir">
+        <span>👤</span>
+        <span id="uiUserId">Öğrenci_Seç</span>
+        <span style="color:var(--gold); font-size:0.72rem;">✎</span>
+      </div>
+      <div class="badges-right">
+        <div class="weather-pill" id="uiWeatherBadge">🌤️ 15°C • Kampüs</div>
+        <div class="streak-pill" id="uiStreakBadge">🔥 1. Gün</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="streak-labels">
+        <span id="uiProgressText">30 Günlük Kayıt Serisi (0 / 30)</span>
+        <span id="uiCompletionCounter" style="color:var(--gold);">0 / 6 Soru Hazır</span>
+      </div>
+      <div class="streak-bar-bg">
+        <div class="streak-bar-fill" id="uiStreakFill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DÜNKÜYLE AYNI KISAYOLU -->
+  <div class="repeat-banner" id="repeatBanner" onclick="applyYesterdayMeal()">
+    <div style="display:flex; align-items:center; gap:9px; min-width:0;">
+      <img class="tiny-thumb" id="repThumb" src="" alt="" style="display:none;" referrerpolicy="no-referrer">
+      <span style="font-size:1.5rem;" id="repEmoji">🌯</span>
+      <div style="min-width:0;">
+        <div style="font-size:0.68rem; color:var(--gold); font-weight:800;">⚡ TEK TIKLA HIZLI SEÇİM</div>
+        <div style="font-size:0.79rem; font-weight:800; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" id="repText">Son Yediğin: Tavuk Döner</div>
+      </div>
+    </div>
+    <span class="repeat-btn-tag">Aynısını Seç ➔</span>
+  </div>
+
+  <!-- SORU 1: YEMEK ÖNCESİ MODUN VE PROGRAMIN -->
+  <div class="card" id="cardQ1">
+    <div class="q-header">
+      <div class="q-title">1. Yemek Öncesi Modun & Programın</div>
+      <span class="q-status" id="stQ1">Bekliyor</span>
+    </div>
+    <div class="grid-4" id="moodGrid">
+      <div class="opt-btn" onclick="selectMood('stresli', -0.7, 0.7, this)">
+        <span class="emo">🤯</span>
+        <span>Stresli</span>
+        <span class="sub">Aceleci</span>
+      </div>
+      <div class="opt-btn" onclick="selectMood('enerjik', 0.7, 0.7, this)">
+        <span class="emo">🤩</span>
+        <span>Enerjik</span>
+        <span class="sub">Sosyal</span>
+      </div>
+      <div class="opt-btn" onclick="selectMood('yorgun', -0.7, -0.7, this)">
+        <span class="emo">🥱</span>
+        <span>Yorgun</span>
+        <span class="sub">Halsiz</span>
+      </div>
+      <div class="opt-btn" onclick="selectMood('rahat', 0.5, -0.4, this)">
+        <span class="emo">😌</span>
+        <span>Rahat</span>
+        <span class="sub">Keyifli</span>
+      </div>
+    </div>
+
+    <div class="toggle-bar" id="afternoonToggle" onclick="toggleAfternoonLoad()">
+      <span>🔬 Öğleden sonra yoğun / önemli dersim var</span>
+      <div class="toggle-switch"></div>
+    </div>
+  </div>
+
+  <!-- SORU 2: BUGÜN ÖĞLEN NE YEDİN? (GENEL ANKETLE BİREBİR AYNI 16 YEMEK + GÖRSELLER + FİYAT BARI) -->
+  <div class="card" id="cardQ2">
+    <div class="q-header">
+      <div class="q-title">2. Bugün Öğlen Ne Yedin?</div>
+      <span class="q-status" id="stQ2">Bekliyor</span>
+    </div>
+    <div class="q-sub">Yediğin yemeği seç ve altta açılan fiyat barını kaydırarak kaç TL ödediğini belirt:</div>
+
+    <div class="meal-grid" id="mealGrid"></div>
+
+    <!-- SÜRGÜLÜ FİYAT BARI -->
+    <div class="price-slider-panel" id="priceSliderPanel">
+      <div class="price-bar-top">
+        <span class="price-bar-meal-lbl" id="lblSelectedMealPrice">💰 Ne kadar ödedin?</span>
+        <span class="price-val-badge" id="lblPaidPrice">150 TL</span>
+      </div>
+      <input type="range" id="sliderPaidPrice" min="40" max="550" step="5" value="150" oninput="onPriceSliderChange(this.value)" onchange="onPriceSliderChange(this.value)">
+      <div class="price-scale-row">
+        <span id="lblSliderMin">40 TL</span>
+        <span id="uiBudgetTierBadge" style="color:var(--gold); font-weight:700;">Ekonomik ≤ 200 TL</span>
+        <span>550 TL</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SORU 3: BUGÜNKÜ ÖĞLE ARASI BOŞ SÜREN -->
+  <div class="card" id="cardQ3">
+    <div class="q-header">
+      <div class="q-title">3. Bugünkü Öğle Arası Boş Süren?</div>
+      <span class="q-status" id="stQ3">Bekliyor</span>
+    </div>
+    <div class="q-sub">Yemek yemek için dersler arasında toplam ne kadar boş vaktin vardı?</div>
+    <div class="grid-4" id="breakGrid">
+      <div class="opt-btn" onclick="selectBreakMin(30, this)">
+        <span class="emo">🏃‍♂️</span>
+        <span>≤ 30 dk</span>
+        <span class="sub">Çok dar</span>
+      </div>
+      <div class="opt-btn" onclick="selectBreakMin(45, this)">
+        <span class="emo">⏱️</span>
+        <span>45 dk</span>
+        <span class="sub">Standart</span>
+      </div>
+      <div class="opt-btn" onclick="selectBreakMin(60, this)">
+        <span class="emo">😌</span>
+        <span>60 dk</span>
+        <span class="sub">Rahat</span>
+      </div>
+      <div class="opt-btn" onclick="selectBreakMin(85, this)">
+        <span class="emo">🛋️</span>
+        <span>75+ dk</span>
+        <span class="sub">Çok geniş</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SORU 4: KİMİNLE YEDİN VE GRUP KARARI NASIL ALINDI? -->
+  <div class="card" id="cardQ4">
+    <div class="q-header">
+      <div class="q-title">4. Kaç Kişiydiniz ve Nasıl Karar Verdiniz?</div>
+      <span class="q-status" id="stQ4">Bekliyor</span>
+    </div>
+    <div class="grid-3" id="groupSizeGrid">
+      <div class="opt-btn" onclick="selectGroupSize(1, this)">
+        <span class="emo">👤</span><span>Tek Başıma</span>
+      </div>
+      <div class="opt-btn" onclick="selectGroupSize(2, this)">
+        <span class="emo">👥</span><span>2 Kişi</span>
+      </div>
+      <div class="opt-btn" onclick="selectGroupSize(4, this)">
+        <span class="emo">👨‍👩‍👧‍👦</span><span>3+ Grup</span>
+      </div>
+    </div>
+
+    <div id="groupRuleSection" style="display:none; margin-top:10px; padding-top:10px; border-top:1px dashed #383838;">
+      <div style="font-size:0.73rem; color:var(--gold); font-weight:700; margin-bottom:6px;">
+        Ortak yemek kararını nasıl verdiniz?
+      </div>
+      <div class="grid-2" id="groupRuleGrid">
+        <div class="opt-btn" onclick="selectGroupRule('MENU_DIVERSITY', this)">
+          <span class="emo">🍽️</span>
+          <span>Çeşitli Menülü Tek Mekan</span>
+          <span class="sub">Herkese uyan tek mekan</span>
+        </div>
+        <div class="opt-btn" onclick="selectGroupRule('CLUSTER_COMMON_TABLE', this)">
+          <span class="emo">🍱</span>
+          <span>Farklı Yer + Ortak Masa</span>
+          <span class="sub">Ayrı alıp birlikte yedik</span>
+        </div>
+        <div class="opt-btn span-full" onclick="selectGroupRule('TIME_BUDGET_INTERSECT', this)">
+          <span class="emo">⏱️</span>
+          <span>Süre & Bütçeye Uyan Yer</span>
+          <span class="sub">Vakit ve paraya göre ortak yer</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SORU 5: GENEL ANKET 3. SAYFAYLA BİREBİR AYNI 5 KARAR NEDENİ -->
+  <div class="card" id="cardQ5">
+    <div class="q-header">
+      <div class="q-title">5. Bugünkü Birincil Karar Nedenin Neydi?</div>
+      <span class="q-status" id="stQ5">Bekliyor</span>
+    </div>
+    <div class="q-sub">Bugün bu yemeği seçmende en belirleyici olan 1 özelliği seç:</div>
+    <div class="grid-2" id="reasonGrid"></div>
+  </div>
+
+  <!-- SORU 6: MEMNUNİYET SKORU (HEDEF ETİKET Y & GÜVEN AĞIRLIĞI OMEGA) -->
+  <div class="card" id="cardQ6">
+    <div class="q-header">
+      <div class="q-title">6. Yemek Sonrası Memnuniyetin?</div>
+      <span class="q-status" id="stQ6">Bekliyor</span>
+    </div>
+    <div class="grid-3" id="ratingGrid">
+      <div class="opt-btn rating-btn r-5" onclick="selectRating(5, this)">
+        <span class="emo">🤩</span>
+        <span>İyi ki Yedim!</span>
+        <span class="sub">Tam isabet (5/5)</span>
+      </div>
+      <div class="opt-btn rating-btn r-3" onclick="selectRating(3, this)">
+        <span class="emo">😐</span>
+        <span>İdare Eder</span>
+        <span class="sub">Karın doydu (3/5)</span>
+      </div>
+      <div class="opt-btn rating-btn r-1" onclick="selectRating(1, this)">
+        <span class="emo">🤢</span>
+        <span>Pişmanım</span>
+        <span class="sub">Uyuttu / Kötü (1/5)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- GÖNDER BUTONU -->
+  <button type="button" class="submit-btn" id="btnSubmitDaily" onclick="trySubmitDailyLog()">
+    🚀 6 Soruyu Tamamla (0 / 6)
+  </button>
+
+  <!-- SONUÇ PANELİ (VERİLER GİZLİ — SADECE TEŞEKKÜR GÖSTERİR) -->
+  <div class="result-panel" id="resultPanel">
+    <div style="font-size:2.8rem;">🎉</div>
+    <div style="font-size:1.05rem; font-weight:800; color:var(--green);">
+      Bugünkü Kaydın Tamamlandı!
+    </div>
+    <div style="font-size:0.78rem; color:var(--gold); font-weight:800;" id="resSyncBadge">
+      ⏳ Veritabanına Gönderiliyor...
+    </div>
+    <div style="font-size:0.8rem; color:var(--muted); line-height:1.45;" id="resSummaryInfo"></div>
+    <button type="button" class="submit-btn" id="btnRetryDaily" style="display:none; padding:11px; font-size:0.82rem;" onclick="retryDailyUpload()">
+      ☁️ Tekrar Gönder
+    </button>
+    <button type="button" class="sec-btn" onclick="resetForNewEntry()">🔄 Kapat / Yeni Kayıt Aç</button>
+  </div>
+
+</div>
+
+<!-- KULLANICI RUMUZ MODAL (GENEL ANKETLE ORTAK user_id) -->
+<div class="modal-backdrop" id="userModal">
+  <div class="modal-card">
+    <div style="font-size:0.98rem; font-weight:800; color:var(--gold);">👤 Öğrenci Rumuzunu / Kodunu Belirle</div>
+    <div style="font-size:0.76rem; color:var(--muted); line-height:1.4;">
+      Genel anketindeki profilinle eşleşmesi için kısa bir rumuz veya kod yaz:
+    </div>
+    <input type="text" class="text-inp" id="inpUserModal" autocomplete="off" placeholder="Örn: Berkay_04 veya Katilimci_12">
+    <button type="button" class="submit-btn" style="padding:11px;" onclick="saveUserModal()">Kaydet ve Başla ➔</button>
+  </div>
+</div>
+
+<script>
+  // ============================================================================
+  // 0. GÜVENLİ LOCALSTORAGE & SUPABASE VERİTABANI BAĞLANTISI
+  // ============================================================================
+  function safeStorageGet(key) {
+    try { return window.localStorage.getItem(key); } catch (e) { return null; }
+  }
+  function safeStorageSet(key, val) {
+    try { window.localStorage.setItem(key, val); } catch (e) {}
+  }
+
+  const SUPABASE_URL = "https://ssotkgoaatwnnpoldnzm.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_FMB8Q5RAY2-BQhSB888vqQ_lKh5XtpP";
+  const SUPABASE_TABLE_NAME = "ema_gunluk_kayitlar";
+
+  let supabaseClient = null;
+  try {
+    if (window.supabase && SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes("BURAYA_SUPABASE")) {
+      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    }
+  } catch (e) {
+    supabaseClient = null;
+  }
+
+  // ============================================================================
+  // 1. GENEL ANKETLE BİREBİR AYNI 16 YEMEK HAVUZU, FİYATLAR, SÜRELER VE GÖRSELLER
+  // ============================================================================
+  const allMeals16 = [
+    {
+      id: "pide", name: "Pide", short: "Pide", price: 325, upgradedPrice: 400, emoji: "🍕",
+      walk: 10, queue: 15,
+      img: "https://raw.githubusercontent.com/semanurkandemir/fastmood/refs/heads/main/pide.png",
+      backupImg: "https://images.pexels.com/photos/825661/pexels-photo-825661.jpeg?auto=compress&cs=tinysrgb&w=600"
+    },
+    {
+      id: "lahmacun", name: "Lahmacun", short: "Lahmacun", price: 180, upgradedPrice: 360, emoji: "🫓",
+      walk: 10, queue: 15,
+      img: "https://raw.githubusercontent.com/semanurkandemir/fastmood/refs/heads/main/lahmacun.png",
+      backupImg: "https://images.pexels.com/photos/1117862/pexels-photo-1117862.jpeg?auto=compress&cs=tinysrgb&w=600"
+    },
+    {
+      id: "tavuk_pilav", name: "Tavuk Pilav", short: "Tavuk Pilav", price: 220, upgradedPrice: 320, emoji: "🍗",
+      walk: 9, queue: 4,
+      img: "https://raw.githubusercontent.com/semanurkandemir/fastmood/refs/heads/main/pilav.png",
+      backupImg: "https://images.pexels.com/photos/2233729/pexels-photo-2233729.jpeg?auto=compress&cs=tinysrgb&w=600"
+    },
+    {
+      id: "makarna", name: "Makarna", short: "Makarna", price: 220, upgradedPrice: 300, emoji: "🍝",
+      walk: 8, queue: 12,
+      img: "https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=600&q=80",
+      backupImg: "https://images.pexels.com/photos/1437267/pexels-photo-1437267.jpeg?auto=compress&cs=tinysrgb&w=600"
+    },
+    {
+      id: "bowl", name: "Bowl", short: "Bowl", price: 250, upgradedPrice: 350, emoji: "🥗",
+      walk: 8, queue: 8,
+      img: "https://raw.githubusercontent.com/semanurkandemir/fastmood/refs/heads/main/bowl.png",
+      backupImg: "https://images.pexels.com/photos/1092730/pexels-photo-1092730.jpeg?auto=compress&cs=tinysrgb&w=600"
+    },
+    {
+      id: "pizza", name: "Pizza", short: "Pizza", price: 250, upgradedPrice: 375, emoji: "🍕",
+      walk: 8, queue: 15,
+      img: "https://raw.githubusercontent.com/semanurkandemir/fastmood/refs/heads/main/pizza.png",
+      backupImg: "https://images.pexels.com/photos/315755/pexels-photo-315755.jpeg?auto=compress&cs=tinysrgb&w=600"
+    },
+    {
+      id: "yemekhane", name: "Yemekhane", short: "Yemekhane", price: 60, upgradedPrice: 290, emoji: "🍲",
+      walk: 3, queue: 8,
+      img: "https://raw.githubusercontent.com/semanurkandemir/fastmood/refs/heads/main/yemekhane.png",
+      backupImg: "https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg?auto=compress&cs=tinysrgb&w=600"
+    },
+    {
+      id: "tost", name: "Tost", short: "Tost", price: 150, upgradedPrice: 205, emoji: "🥪",
+      walk: 2, queue: 5,
+      img: "https://raw.githubusercontent.com/semanurkandemir/fastmood/refs/heads/main/tost.png",
+      backupImg: "https://images.pexels.com/photos/1600727/pexels-photo-1600727.jpeg?auto=compress&cs=tinysrgb&w=600"
+    },
+    {
+      id: "tavuk_doner", name: "Tavuk Döner", short: "Tavuk Döner", price: 250, upgradedPrice: 320, emoji: "🌯",
+      walk: 11, queue: 5,
+      img: "https://raw.githubusercontent.com/semanurkandemir/fastmood/refs/heads/main/d%C3%B6ner.png",
+      backupImg: "https://images.pexels.com/photos/2955819/pexels-photo-2955819.jpeg?auto=compress&cs=tinysrgb&w=600"
+    },
+    {
+      id: "sandvic", name: "Sandviç", short: "Sandviç", price: 220, upgradedPrice: 300, emoji: "🥖",
+      walk: 7, queue: 11,
+      img: "https://raw.githubusercontent.com/semanurkandemir/fastmood/refs/heads/main/sandvic.png",
+      backupImg: "https://images.pexels.com/photos/1600711/pexels-photo-1600711.jpeg?auto=compress&cs=tinysrgb&w=600"
+    },
+    {
+      id: "tantuni", name: "Tantuni", short: "Tantuni", price: 200, upgradedPrice: 250, emoji: "🌯",
+      walk: 10, queue: 11,
+      img: "https://raw.githubusercontent.com/semanurkandemir/fastmood/refs/heads/main/tantuni.png",
+      backupImg: "https://images.pexels.com/photos/461198/pexels-photo-461198.jpeg?auto=compress&cs=tinysrgb&w=600"
+    },
+    {
+      id: "borek", name: "Börek / Kır Pidesi", short: "Börek / Kır Pidesi", price: 150, upgradedPrice: 210, emoji: "🥐",
+      walk: 12, queue: 3,
+      img: "https://raw.githubusercontent.com/semanurkandemir/fastmood/refs/heads/main/b%C3%B6rek.png",
+      backupImg: "https://images.pexels.com/photos/2067396/pexels-photo-2067396.jpeg?auto=compress&cs=tinysrgb&w=600"
+    },
+    {
+      id: "ev_yemekleri", name: "Ev Yemekleri", short: "Ev Yemekleri", price: 300, upgradedPrice: 400, emoji: "🍛",
+      walk: 4, queue: 5,
+      img: "https://lh3.googleusercontent.com/gps-cs-s/ANWiy9QjjlV8cpJXa5w2zfOQn8x0hNfcGKY0nPtcV3v0kOzYOYEWLrXWYX-F6YJxklafSWW34dHKpghQLV_NsHBYT6b5n9mCM8obEiBmr_rf2JpW7FGWpty9Fzaj0nQxhprWMVOBeGv-Y6FC008s=s1360-w1360-h1020-rw",
+      backupImg: "https://images.pexels.com/photos/675951/pexels-photo-675951.jpeg?auto=compress&cs=tinysrgb&w=600"
+    },
+    {
+      id: "kebap", name: "Kebap", short: "Kebap", price: 330, upgradedPrice: 460, emoji: "🍢",
+      walk: 8, queue: 20,
+      img: "https://raw.githubusercontent.com/semanurkandemir/fastmood/refs/heads/main/kebap.jpeg",
+      backupImg: "https://images.pexels.com/photos/2233729/pexels-photo-2233729.jpeg?auto=compress&cs=tinysrgb&w=600"
+    },
+    {
+      id: "cig_kofte", name: "Çiğ Köfte", short: "Çiğ Köfte", price: 110, upgradedPrice: 155, emoji: "🧆",
+      walk: 10, queue: 4,
+      img: "https://raw.githubusercontent.com/semanurkandemir/fastmood/refs/heads/main/%C3%A7i%C4%9Fk%C3%B6fte.png",
+      backupImg: "https://images.pexels.com/photos/1640774/pexels-photo-1640774.jpeg?auto=compress&cs=tinysrgb&w=600"
+    },
+    {
+      id: "patso", name: "Patso", short: "Patso", price: 200, upgradedPrice: 250, emoji: "🍟",
+      walk: 9, queue: 7,
+      img: "https://raw.githubusercontent.com/semanurkandemir/fastmood/refs/heads/main/patso.png",
+      backupImg: "https://images.pexels.com/photos/1583884/pexels-photo-1583884.jpeg?auto=compress&cs=tinysrgb&w=600"
+    }
+  ];
+
+  // Genel Anket 3. ve 5. sayfalardaki şıklarla birebir özdeş 5 karar nedeni
+  const priorityOptions = [
+    { id: "speed_near", emoji: "⚡", title: "Hız & Yakın Mesafe",   desc: "Kısa yürüyüş ve beklemeden hızlı servis" },
+    { id: "low_price",  emoji: "💸", title: "Uygun Fiyat",          desc: "Bütçeyi yormayan ekonomik seçenek" },
+    { id: "max_taste",  emoji: "🔥", title: "Lezzet & Doyuruculuk", desc: "Sıcak, lezzetli ve doyurucu menü" },
+    { id: "comfy_seat", emoji: "🪑", title: "Rahat Masa & Ortam",   desc: "Kalabalık olmadan ferah oturma alanı" },
+    { id: "try_new",    emoji: "✨", title: "Yeni Bir Şey Denemek", desc: "Alışılmışın dışında farklı tatlar keşfetmek" }
+  ];
+
+  // Grup karar kuralı sosyal ağırlıkları (V4 için)
+  const GROUP_RULE_SOCIAL_SCORES = {
+    PURE_INDIVIDUAL: 0.25,
+    CLUSTER_COMMON_TABLE: 0.65,
+    TIME_BUDGET_INTERSECT: 0.70,
+    MENU_DIVERSITY: 0.80
+  };
+
+  window.handleImgError = function(imgEl, backupUrl, emoji) {
+    if (!imgEl) return;
+    if (!imgEl.dataset.triedBackup && backupUrl) {
+      imgEl.dataset.triedBackup = "true";
+      imgEl.src = backupUrl;
+      return;
+    }
+    imgEl.onerror = null;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="100%" height="100%" fill="#221e15"/><text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" font-size="76">${emoji}</text></svg>`;
+    imgEl.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  };
+
+  function preloadAllFoodImages() {
+    allMeals16.forEach(m => {
+      const p = new Image();
+      p.referrerPolicy = "no-referrer";
+      p.src = m.img;
+    });
+  }
+
+  // ============================================================================
+  // 2. GÜNLÜK STATE & CANLI HAVA DURUMU
+  // ============================================================================
+  const sessionStartMs = (window.performance && performance.now) ? performance.now() : Date.now();
+  let liveWeather = { temp_c: 15, is_raining: 0, condition: "parcali_bulutlu" };
+  let lastBuiltPayload = null;
+  let isSubmittingDaily = false;
+
+  const formState = {
+    user_id: null,
+    mood_label: null,
+    mood_valence: null,
+    mood_arousal: null,
+    lab_heavy_load: 0,
+    meal_id: null,
+    meal_name: null,
+    meal_short: null,
+    final_price_tl: null,
+    budget_tier: null,       // TIGHT (<=200), NORMAL (<=300), FLEXIBLE (>300)
+    break_min: null,         // Soru 3: 30, 45, 60, 85 dk
+    group_size: null,
+    group_rule: null,        // PURE_INDIVIDUAL, MENU_DIVERSITY, CLUSTER_COMMON_TABLE, TIME_BUDGET_INTERSECT
+    primary_reason: null,    // speed_near, low_price, max_taste, comfy_seat, try_new
+    y_rating: null           // 1, 3, 5
+  };
+
+  function initApp() {
+    preloadAllFoodImages();
+    renderMealGrid();
+    renderReasonGrid();
+    loadUserAndStreak();
+    fetchCampusWeather();
+    refreshSubmitState();
+  }
+
+  function renderMealGrid() {
+    document.getElementById("mealGrid").innerHTML = allMeals16.map(m => `
+      <div class="meal-chip" id="mBtn_${m.id}" onclick="selectMeal('${m.id}')">
+        <div class="meal-chip-left">
+          <img class="tiny-thumb" src="${m.img}" alt="${m.short}" referrerpolicy="no-referrer"
+               onerror="handleImgError(this, '${m.backupImg}', '${m.emoji}')">
+          <span class="meal-chip-name">${m.short}</span>
+        </div>
+        <span class="meal-check-dot" id="mDot_${m.id}">○</span>
+      </div>
+    `).join("");
+  }
+
+  function renderReasonGrid() {
+    document.getElementById("reasonGrid").innerHTML = priorityOptions.map((opt, idx) => `
+      <div class="opt-btn ${idx === 4 ? 'span-full' : ''}" id="rBtn_${opt.id}" onclick="selectReason('${opt.id}', this)">
+        <span class="emo">${opt.emoji}</span>
+        <span>${opt.title}</span>
+        <span class="sub">${opt.desc}</span>
+      </div>
+    `).join("");
+  }
+
+  function fetchCampusWeather() {
+    const url = "https://api.open-meteo.com/v1/forecast?latitude=40.98&longitude=29.05&current_weather=true";
+    fetch(url)
+      .then(r => r.json())
+      .then(data => {
+        if (data && data.current_weather) {
+          const temp = Math.round(data.current_weather.temperature);
+          const code = data.current_weather.weathercode;
+          const isRain = (code >= 51 && code <= 99) ? 1 : 0;
+          liveWeather = {
+            temp_c: temp,
+            is_raining: isRain,
+            condition: isRain ? "yagisli" : (temp < 12 ? "soguk" : "acik_ilik")
+          };
+          document.getElementById("uiWeatherBadge").textContent =
+            `${isRain ? '🌧️' : (temp < 12 ? '🧣' : '☀️')} ${temp}°C • Kampüs`;
+        }
+      })
+      .catch(() => {});
+  }
+
+  // ============================================================================
+  // 3. KULLANICI HAFIZASI, SERİ VE DÜNKÜ KISAYOL
+  // ============================================================================
+  const STORAGE_HISTORY_KEY = "kampus_ema_history_16meals_v1";
+  const STORAGE_LAST_KEY = "kampus_ema_last_16meals_v1";
+
+  function getStoredHistory() {
+    try {
+      return JSON.parse(safeStorageGet(STORAGE_HISTORY_KEY) || "[]");
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function loadUserAndStreak() {
+    const savedUser = safeStorageGet("kampus_ema_user_id");
+    if (!savedUser) {
+      document.getElementById("userModal").classList.add("show");
+    } else {
+      formState.user_id = savedUser;
+      document.getElementById("uiUserId").textContent = savedUser;
+    }
+    updateStreakUI();
+
+    const lastRaw = safeStorageGet(STORAGE_LAST_KEY);
+    if (lastRaw) {
+      try {
+        const lm = JSON.parse(lastRaw);
+        const mObj = allMeals16.find(x => x.id === lm.meal_id);
+        if (mObj) {
+          document.getElementById("repeatBanner").style.display = "flex";
+          document.getElementById("repText").textContent = `${mObj.short} (${lm.final_price_tl} TL)`;
+          const thumb = document.getElementById("repThumb");
+          const emo = document.getElementById("repEmoji");
+          thumb.src = mObj.img;
+          thumb.onerror = () => handleImgError(thumb, mObj.backupImg, mObj.emoji);
+          thumb.style.display = "block";
+          emo.style.display = "none";
+        }
+      } catch (e) {}
+    }
+  }
+
+  function updateStreakUI() {
+    const history = getStoredHistory();
+    const count = history.length;
+    const pct = Math.min(100, Math.max(4, Math.round((count / 30) * 100)));
+    document.getElementById("uiStreakBadge").textContent = `🔥 ${count + 1}. Gün`;
+    document.getElementById("uiProgressText").textContent = `30 Günlük Kayıt Serisi (${count} / 30)`;
+    document.getElementById("uiStreakFill").style.width = `${pct}%`;
+  }
+
+  window.openUserModal = function() {
+    document.getElementById("inpUserModal").value = formState.user_id || "";
+    document.getElementById("userModal").classList.add("show");
+  };
+
+  window.saveUserModal = function() {
+    const inp = document.getElementById("inpUserModal");
+    if (inp) inp.blur();
+    const val = (inp ? inp.value.trim() : "") || ("Ogrenci_" + Math.floor(100 + Math.random() * 899));
+    formState.user_id = val;
+    safeStorageSet("kampus_ema_user_id", val);
+    document.getElementById("uiUserId").textContent = val;
+    document.getElementById("userModal").classList.remove("show");
+  };
+
+  window.applyYesterdayMeal = function() {
+    const lastRaw = safeStorageGet(STORAGE_LAST_KEY);
+    if (!lastRaw) return;
+    try {
+      const lm = JSON.parse(lastRaw);
+      if (lm.meal_id && allMeals16.some(x => x.id === lm.meal_id)) {
+        selectMeal(lm.meal_id);
+        if (lm.final_price_tl !== undefined && lm.final_price_tl !== null) {
+          const slider = document.getElementById("sliderPaidPrice");
+          slider.value = lm.final_price_tl;
+          onPriceSliderChange(lm.final_price_tl);
+        }
+      }
+    } catch (e) {}
+  };
+
+  // ============================================================================
+  // 4. 6 SORU ETKİLEŞİMLERİ
+  // ============================================================================
+  function selectSingle(containerId, el) {
+    Array.from(document.getElementById(containerId).children).forEach(c => c.classList.remove("selected"));
+    el.classList.add("selected");
+  }
+
+  // Genel Anket 5. Adım (moodBudgetTiers) ile birebir aynı sınırlar
+  function classifyBudgetTier(priceTl) {
+    if (priceTl <= 200) return { code: "TIGHT", label: "Ekonomik ≤ 200 TL" };
+    if (priceTl <= 300) return { code: "NORMAL", label: "Standart ≤ 300 TL" };
+    return { code: "FLEXIBLE", label: "Esnek 300+ TL" };
+  }
+
+  function updateBudgetTierUI(priceTl) {
+    const t = classifyBudgetTier(priceTl);
+    formState.budget_tier = t.code;
+    document.getElementById("lblPaidPrice").textContent = `${priceTl} TL`;
+    document.getElementById("uiBudgetTierBadge").textContent = t.label;
+  }
+
+  // Soru 1: Mod & Yoğun Ders
+  window.selectMood = function(label, valence, arousal, el) {
+    formState.mood_label = label;
+    formState.mood_valence = valence;
+    formState.mood_arousal = arousal;
+    selectSingle("moodGrid", el);
+    markCardStatus("cardQ1", "stQ1", true);
+    refreshSubmitState();
+  };
+
+  window.toggleAfternoonLoad = function() {
+    formState.lab_heavy_load = formState.lab_heavy_load === 1 ? 0 : 1;
+    document.getElementById("afternoonToggle").classList.toggle("active", formState.lab_heavy_load === 1);
+  };
+
+  // Soru 2: Ne Yedin + Sürgülü Fiyat Barı
+  window.selectMeal = function(mId) {
+    const m = allMeals16.find(x => x.id === mId);
+    if (!m) return;
+
+    document.querySelectorAll("#mealGrid .meal-chip").forEach(el => el.classList.remove("selected"));
+    document.querySelectorAll("#mealGrid .meal-check-dot").forEach(dot => { dot.textContent = "○"; });
+
+    const activeCard = document.getElementById(`mBtn_${mId}`);
+    const activeDot = document.getElementById(`mDot_${mId}`);
+    if (activeCard) activeCard.classList.add("selected");
+    if (activeDot) activeDot.textContent = "●";
+
+    const slider = document.getElementById("sliderPaidPrice");
+    const pricePanel = document.getElementById("priceSliderPanel");
+
+    formState.meal_id = m.id;
+    formState.meal_name = m.name;
+    formState.meal_short = m.short;
+    slider.value = m.price;
+    formState.final_price_tl = m.price;
+    document.getElementById("lblSelectedMealPrice").textContent = `💰 ${m.emoji} ${m.short} için kaç TL ödedin?`;
+    updateBudgetTierUI(m.price);
+
+    pricePanel.classList.add("show");
+    markCardStatus("cardQ2", "stQ2", true);
+    refreshSubmitState();
+  };
+
+  window.onPriceSliderChange = function(rawVal) {
+    const val = parseInt(rawVal, 10);
+    formState.final_price_tl = isNaN(val) ? 40 : val;
+    updateBudgetTierUI(formState.final_price_tl);
+  };
+
+  // Soru 3: Bugünkü Öğle Arası Boş Süre
+  window.selectBreakMin = function(mins, el) {
+    formState.break_min = mins;
+    selectSingle("breakGrid", el);
+    markCardStatus("cardQ3", "stQ3", true);
+    refreshSubmitState();
+  };
+
+  // Soru 4: Grup & Ortak Karar
+  window.selectGroupSize = function(sizeNum, el) {
+    formState.group_size = sizeNum;
+    selectSingle("groupSizeGrid", el);
+
+    const ruleSec = document.getElementById("groupRuleSection");
+    if (sizeNum === 1) {
+      ruleSec.style.display = "none";
+      formState.group_rule = "PURE_INDIVIDUAL";
+      Array.from(document.getElementById("groupRuleGrid").children).forEach(c => c.classList.remove("selected"));
+    } else {
+      ruleSec.style.display = "block";
+      if (formState.group_rule === "PURE_INDIVIDUAL") {
+        formState.group_rule = null;
+        Array.from(document.getElementById("groupRuleGrid").children).forEach(c => c.classList.remove("selected"));
+      }
+    }
+    checkQ4();
+  };
+
+  window.selectGroupRule = function(ruleCode, el) {
+    formState.group_rule = ruleCode;
+    selectSingle("groupRuleGrid", el);
+    checkQ4();
+  };
+
+  function checkQ4() {
+    const ok = formState.group_size !== null && formState.group_rule !== null;
+    markCardStatus("cardQ4", "stQ4", ok);
+    refreshSubmitState();
+  }
+
+  // Soru 5: Birincil Karar Nedeni
+  window.selectReason = function(reasonCode, el) {
+    formState.primary_reason = reasonCode;
+    selectSingle("reasonGrid", el);
+    markCardStatus("cardQ5", "stQ5", true);
+    refreshSubmitState();
+  };
+
+  // Soru 6: Memnuniyet
+  window.selectRating = function(score, el) {
+    formState.y_rating = score;
+    selectSingle("ratingGrid", el);
+    markCardStatus("cardQ6", "stQ6", true);
+    refreshSubmitState();
+  };
+
+  function markCardStatus(cardId, statusId, isDone) {
+    const card = document.getElementById(cardId);
+    card.classList.toggle("completed", isDone);
+    if (isDone) card.classList.remove("card-missing");
+    document.getElementById(statusId).textContent = isDone ? "✓ Tamam" : "Bekliyor";
+  }
+
+  function getCompletionChecks() {
+    return [
+      { cardId: "cardQ1", statusId: "stQ1", ok: formState.mood_label !== null },
+      { cardId: "cardQ2", statusId: "stQ2", ok: formState.meal_id !== null && formState.final_price_tl !== null },
+      { cardId: "cardQ3", statusId: "stQ3", ok: formState.break_min !== null },
+      { cardId: "cardQ4", statusId: "stQ4", ok: formState.group_size !== null && formState.group_rule !== null },
+      { cardId: "cardQ5", statusId: "stQ5", ok: formState.primary_reason !== null },
+      { cardId: "cardQ6", statusId: "stQ6", ok: formState.y_rating !== null }
+    ];
+  }
+
+  function refreshSubmitState() {
+    const checks = getCompletionChecks();
+    const doneCount = checks.filter(c => c.ok).length;
+    document.getElementById("uiCompletionCounter").textContent = `${doneCount} / 6 Soru Hazır`;
+
+    const btn = document.getElementById("btnSubmitDaily");
+    if (doneCount === 6) {
+      btn.classList.add("ready");
+      btn.textContent = "🚀 Günlük Kaydı Gönder (+1 Gün Serisi)";
+    } else {
+      btn.classList.remove("ready");
+      btn.textContent = `🚀 6 Soruyu Tamamla (${doneCount} / 6)`;
+    }
+  }
+
+  window.trySubmitDailyLog = function() {
+    if (isSubmittingDaily) return;
+
+    const checks = getCompletionChecks();
+    let firstMissingCard = null;
+
+    checks.forEach(c => {
+      const cardEl = document.getElementById(c.cardId);
+      const stEl = document.getElementById(c.statusId);
+      if (!c.ok) {
+        cardEl.classList.add("card-missing");
+        stEl.textContent = "Eksik!";
+        if (!firstMissingCard) firstMissingCard = cardEl;
+      } else {
+        cardEl.classList.remove("card-missing");
+      }
+    });
+
+    if (firstMissingCard) {
+      firstMissingCard.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+
+    submitDailyLog();
+  };
+
+  // ============================================================================
+  // 5. GENEL ANKETLE BİREBİR HİZALI 6 ANA VEKTÖR (V1..V6) VE BAYESYEN AĞIRLIK
+  // ============================================================================
+  function clamp(val, minVal, maxVal) {
+    return Math.max(minVal, Math.min(maxVal, val));
+  }
+
+  function computeNormalizedEntropy(mealList) {
+    const n = mealList.length;
+    if (n <= 1) return 0.50;
+    const counts = {};
+    mealList.forEach(m => { counts[m] = (counts[m] || 0) + 1; });
+    let h = 0;
+    Object.values(counts).forEach(c => {
+      const p = c / n;
+      h -= p * Math.log(p);
+    });
+    const maxH = Math.log(Math.min(n, 16));
+    return maxH > 0 ? clamp(h / maxH, 0, 1) : 0.50;
+  }
+
+  function computeAlignedVectors(history) {
+    const prevMeals = history.map(h => h.daily_answers?.meal_id).filter(Boolean);
+    const prevReasons = history.map(h => h.daily_answers?.D19_Birincil_Neden).filter(Boolean);
+
+    const allMealsSeq = [...prevMeals, formState.meal_id];
+    const allReasonsSeq = [...prevReasons, formState.primary_reason];
+    const totalDays = allMealsSeq.length;
+
+    const isRepeatYesterday = prevMeals.length > 0 && prevMeals[prevMeals.length - 1] === formState.meal_id ? 1 : 0;
+    const tryNewRatio = allReasonsSeq.filter(r => r === "try_new").length / totalDays;
+    const isTimeBudgetRule = formState.group_rule === "TIME_BUDGET_INTERSECT";
+
+    const mObj = allMeals16.find(x => x.id === formState.meal_id);
+    const estimatedMealTimeMin = mObj ? (mObj.walk + mObj.queue) : 10;
+
+    // 1) V1: Fiyat Hassasiyeti [0..1]
+    const priceNorm = clamp((350 - formState.final_price_tl) / 290, 0, 1);
+    const V1_Fiyat_Hassasiyeti = +clamp(
+      0.65 * priceNorm +
+      (formState.primary_reason === "low_price" ? 0.25 : 0) +
+      (isTimeBudgetRule ? 0.10 : 0),
+      0, 1
+    ).toFixed(2);
+
+    // 2) V2: Zaman Sabırsızlığı [0..1] (Genel anketle aynı /70 ve /30 ölçekleri)
+    const breakTight = clamp((90 - formState.break_min) / 70, 0, 1);
+    const fastMealPick = clamp((35 - estimatedMealTimeMin) / 30, 0, 1);
+    const V2_Zaman_Sabirsizligi = +clamp(
+      0.35 * breakTight +
+      0.30 * fastMealPick +
+      (formState.primary_reason === "speed_near" ? 0.25 : 0) +
+      (isTimeBudgetRule ? 0.10 : 0),
+      0, 1
+    ).toFixed(2);
+
+    // 3) V3: Lezzet Odağı [0.10..1]
+    const pricePremium = clamp((formState.final_price_tl - 60) / 290, 0, 1);
+    const V3_Lezzet_Odagi = +clamp(
+      0.40 * pricePremium + (formState.primary_reason === "max_taste" ? 0.60 : 0),
+      0.10, 1
+    ).toFixed(2);
+
+    // 4) V4: Konfor & Sosyal Eğilim [0..1]
+    const sizeScore = formState.group_size === 1 ? 0.20 : (formState.group_size === 2 ? 0.65 : 0.90);
+    const ruleScore = GROUP_RULE_SOCIAL_SCORES[formState.group_rule] ?? 0.50;
+    const V4_Konfor_Sosyal = +clamp(
+      0.35 * sizeScore +
+      0.40 * ruleScore +
+      (formState.primary_reason === "comfy_seat" ? 0.25 : 0),
+      0, 1
+    ).toFixed(2);
+
+    // 5) V5: Tekrar Toleransı [0..1]
+    let repeatBase;
+    if (totalDays === 1) {
+      repeatBase = formState.primary_reason === "try_new" ? 0.20 : 0.50;
+    } else if (totalDays === 2) {
+      repeatBase = isRepeatYesterday ? 0.85 : 0.40;
+    } else {
+      let adjRepeats = 0;
+      for (let i = 1; i < totalDays; i++) {
+        if (allMealsSeq[i] === allMealsSeq[i - 1]) adjRepeats++;
+      }
+      repeatBase = 0.15 + 0.85 * (adjRepeats / (totalDays - 1));
+    }
+    const V5_Tekrar_Toleransi = +clamp(
+      repeatBase - (formState.primary_reason === "try_new" && totalDays >= 2 ? 0.15 : 0),
+      0, 1
+    ).toFixed(2);
+
+    // 6) V6: Yenilik & Esneklik [0..1]
+    const entropyNorm = computeNormalizedEntropy(allMealsSeq);
+    const V6_Yenilik_ve_Esneklik = +clamp(
+      0.60 * entropyNorm +
+      0.20 * tryNewRatio +
+      (formState.primary_reason === "try_new" ? 0.15 : 0),
+      0, 1
+    ).toFixed(2);
+
+    // Bayesyen füzyon güven ağırlığı (y_rating: 5 -> 1.0, 3 -> 0.5, 1 -> 0.0)
+    const omegaWeight = formState.y_rating === 5 ? 1.0 : (formState.y_rating === 3 ? 0.5 : 0.0);
+
+    return {
+      isRepeatYesterday,
+      estimatedMealTimeMin,
+      omegaWeight,
+      vectors: {
+        V1_Fiyat_Hassasiyeti,
+        V2_Zaman_Sabirsizligi,
+        V3_Lezzet_Odagi,
+        V4_Konfor_Sosyal,
+        V5_Tekrar_Toleransi,
+        V6_Yenilik_ve_Esneklik
+      }
+    };
+  }
+
+  async function uploadPayloadToSupabase(payload) {
+    const syncBadge = document.getElementById("resSyncBadge");
+    const retryBtn = document.getElementById("btnRetryDaily");
+    const submitBtn = document.getElementById("btnSubmitDaily");
+    retryBtn.style.display = "none";
+
+    if (!supabaseClient) {
+      syncBadge.textContent = "⚠️ Veritabanı bağlantısı kurulamadı (Cihaza yedeklendi)";
+      syncBadge.style.color = "var(--amber)";
+      retryBtn.style.display = "block";
+      isSubmittingDaily = false;
+      return;
+    }
+
+    syncBadge.textContent = "⏳ Veritabanına gönderiliyor...";
+    syncBadge.style.color = "var(--amber)";
+
+    try {
+      const { error } = await supabaseClient
+        .from(SUPABASE_TABLE_NAME)
+        .insert([{ user_id: payload.meta.user_id, veri_paketi: payload }]);
+
+      if (error) {
+        console.error("Supabase Kayıt Hatası:", error);
+        syncBadge.textContent = "⚠️ Bağlantı Hatası (Cihazına Yedeklendi)";
+        syncBadge.style.color = "var(--amber)";
+        retryBtn.style.display = "block";
+        isSubmittingDaily = false;
+      } else {
+        syncBadge.textContent = "☁️ Başarıyla Gönderildi!";
+        syncBadge.style.color = "var(--green)";
+        submitBtn.textContent = "✅ Gönderildi";
+      }
+    } catch (err) {
+      console.error("Supabase Ağ Hatası:", err);
+      syncBadge.textContent = "❌ Ağ Hatası (Cihazına Yedeklendi)";
+      syncBadge.style.color = "var(--red)";
+      retryBtn.style.display = "block";
+      isSubmittingDaily = false;
+    }
+  }
+
+  window.submitDailyLog = async function() {
+    if (isSubmittingDaily) return;
+    isSubmittingDaily = true;
+
+    const btn = document.getElementById("btnSubmitDaily");
+    btn.disabled = true;
+    btn.textContent = "⏳ Gönderiliyor...";
+
+    const nowMs = (window.performance && performance.now) ? performance.now() : Date.now();
+    const fillSec = +((nowMs - sessionStartMs) / 1000).toFixed(1);
+    const now = new Date();
+    const daysTR = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
+
+    const history = getStoredHistory();
+    const dayNumber = history.length + 1;
+    const { isRepeatYesterday, estimatedMealTimeMin, omegaWeight, vectors } = computeAlignedVectors(history);
+
+    const payload = {
+      meta: {
+        schema: "kampus_daily_16meals_v2",
+        kaynak_tipi: "GUNLUK_GERCEK",
+        user_id: formState.user_id || "Anonim_Ogrenci",
+        streak_day_num: dayNumber,
+        timestamp_iso: now.toISOString(),
+        day_of_week: daysTR[now.getDay()],
+        hour_of_day: now.getHours() + ":" + String(now.getMinutes()).padStart(2, "0"),
+        fill_duration_sec: fillSec
+      },
+      weather: liveWeather,
+      daily_answers: {
+        D04_Mod_Valence: formState.mood_valence,
+        D05_Mod_Arousal: formState.mood_arousal,
+        mood_label: formState.mood_label,
+        D06_Ders_Arasi_Dk: formState.break_min,
+        lab_heavy_load: formState.lab_heavy_load,
+        meal_id: formState.meal_id,
+        meal_name: formState.meal_name,
+        meal_short: formState.meal_short,
+        final_price_tl: formState.final_price_tl,
+        budget_tier: formState.budget_tier,
+        D21_Tahmini_Yemek_Sure_Dk: estimatedMealTimeMin,
+        group_size: formState.group_size,
+        D11_Grup_Kurali: formState.group_rule,
+        D19_Birincil_Neden: formState.primary_reason,
+        is_repeat_yesterday: isRepeatYesterday,
+        y_rating: formState.y_rating,
+        y_binary_positive: formState.y_rating >= 4 ? 1 : 0,
+        omega_weight: omegaWeight
+      },
+      aligned_vectors: vectors
+    };
+
+    lastBuiltPayload = payload;
+
+    const mObj = allMeals16.find(x => x.id === formState.meal_id);
+    safeStorageSet(STORAGE_LAST_KEY, JSON.stringify({
+      meal_id: formState.meal_id,
+      meal_name: formState.meal_name,
+      meal_short: formState.meal_short,
+      final_price_tl: formState.final_price_tl,
+      emoji: mObj ? mObj.emoji : "🍽️"
+    }));
+
+    history.push(payload);
+    safeStorageSet(STORAGE_HISTORY_KEY, JSON.stringify(history));
+    updateStreakUI();
+
+    const resPanel = document.getElementById("resultPanel");
+    resPanel.classList.add("show");
+    document.getElementById("resSummaryInfo").innerHTML =
+      `👤 <b>${payload.meta.user_id}</b> • 🔥 <b>${dayNumber}. Gün Serisi!</b><br>` +
+      `🍽️ ${formState.meal_short} (${formState.final_price_tl} TL)<br>` +
+      `Yarınki öğle yemeğinde görüşmek üzere!`;
+
+    await uploadPayloadToSupabase(payload);
+    resPanel.scrollIntoView({ behavior: "smooth" });
+  };
+
+  window.retryDailyUpload = async function() {
+    if (!lastBuiltPayload || isSubmittingDaily) return;
+    isSubmittingDaily = true;
+    await uploadPayloadToSupabase(lastBuiltPayload);
+  };
+
+  window.resetForNewEntry = function() {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    setTimeout(() => window.location.reload(), 250);
+  };
+
+  initApp();
+</script>
+</body>
+</html>
