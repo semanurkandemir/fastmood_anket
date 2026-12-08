@@ -335,17 +335,24 @@
     }
     .meal-chip.selected .meal-check-dot { color: var(--gold); }
 
-    /* FİYAT SÜRGÜ BARI KUTUSU */
-    .price-slider-panel {
-      display: none;
-      margin-top: 11px;
+    /* FİYAT VE SÜRE SÜRGÜ BARI KUTULARI */
+    .price-slider-panel,
+    .break-slider-panel {
       background: #151410;
       border: 1.5px solid rgba(212, 175, 55, 0.5);
       border-radius: 11px;
       padding: 11px 12px;
       animation: fadeIn 0.2s ease;
     }
+    .price-slider-panel {
+      display: none;
+      margin-top: 11px;
+    }
     .price-slider-panel.show { display: block; }
+    .break-slider-panel {
+      display: block;
+      margin-top: 4px;
+    }
     .price-bar-top {
       display: flex;
       justify-content: space-between;
@@ -615,33 +622,27 @@
     </div>
   </div>
 
-  <!-- SORU 3: BUGÜNKÜ ÖĞLE ARASI BOŞ SÜREN -->
+  <!-- SORU 3: BUGÜNKÜ ÖĞLE ARASI BOŞ SÜREN (30 - 90 DK SÜRGÜ BARI) -->
   <div class="card" id="cardQ3">
     <div class="q-header">
       <div class="q-title">3. Bugünkü Öğle Arası Boş Süren?</div>
       <span class="q-status" id="stQ3">Bekliyor</span>
     </div>
-    <div class="q-sub">Yemek yemek için dersler arasında toplam ne kadar boş vaktin vardı?</div>
-    <div class="grid-4" id="breakGrid">
-      <div class="opt-btn" onclick="selectBreakMin(30, this)">
-        <span class="emo">🏃‍♂️</span>
-        <span>≤ 30 dk</span>
-        <span class="sub">Çok dar</span>
+    <div class="q-sub">Yemek yemek için dersler arasında toplam ne kadar boş vaktin vardı? Çubuğu kaydırarak veya dokunarak belirle:</div>
+
+    <div class="break-slider-panel">
+      <div class="price-bar-top">
+        <span class="price-bar-meal-lbl">⏱️ Öğle arası boş süren</span>
+        <span class="price-val-badge" id="lblBreakMin">45 dk</span>
       </div>
-      <div class="opt-btn" onclick="selectBreakMin(45, this)">
-        <span class="emo">⏱️</span>
-        <span>45 dk</span>
-        <span class="sub">Standart</span>
-      </div>
-      <div class="opt-btn" onclick="selectBreakMin(60, this)">
-        <span class="emo">😌</span>
-        <span>60 dk</span>
-        <span class="sub">Rahat</span>
-      </div>
-      <div class="opt-btn" onclick="selectBreakMin(85, this)">
-        <span class="emo">🛋️</span>
-        <span>75+ dk</span>
-        <span class="sub">Çok geniş</span>
+      <input type="range" id="sliderBreakMin" min="30" max="90" step="5" value="45"
+             oninput="onBreakSliderChange(this.value)"
+             onchange="onBreakSliderChange(this.value)"
+             onclick="onBreakSliderChange(this.value)">
+      <div class="price-scale-row">
+        <span>30 dk</span>
+        <span id="uiBreakTierBadge" style="color:var(--gold); font-weight:700;">Seçmek için kaydır / dokun</span>
+        <span>90 dk</span>
       </div>
     </div>
   </div>
@@ -940,7 +941,7 @@
     meal_short: null,
     final_price_tl: null,
     budget_tier: null,       // TIGHT (<=200), NORMAL (<=300), FLEXIBLE (>300)
-    break_min: null,         // Soru 3: 30, 45, 60, 85 dk
+    break_min: null,         // Soru 3: 30 - 90 dk sürgü barı
     group_size: null,
     group_rule: null,        // PURE_INDIVIDUAL, MENU_DIVERSITY, CLUSTER_COMMON_TABLE, TIME_BUDGET_INTERSECT
     primary_reason: null,    // speed_near, low_price, max_taste, comfy_seat, try_new
@@ -1105,6 +1106,13 @@
     document.getElementById("uiBudgetTierBadge").textContent = t.label;
   }
 
+  function classifyBreakTier(mins) {
+    if (mins <= 35) return "🏃‍♂️ Çok dar";
+    if (mins <= 50) return "⏱️ Standart";
+    if (mins <= 70) return "😌 Rahat";
+    return "🛋️ Çok geniş";
+  }
+
   // Soru 1: Mod & Yoğun Ders
   window.selectMood = function(label, valence, arousal, el) {
     formState.mood_label = label;
@@ -1155,10 +1163,13 @@
     updateBudgetTierUI(formState.final_price_tl);
   };
 
-  // Soru 3: Bugünkü Öğle Arası Boş Süre
-  window.selectBreakMin = function(mins, el) {
-    formState.break_min = mins;
-    selectSingle("breakGrid", el);
+  // Soru 3: Bugünkü Öğle Arası Boş Süre (30 - 90 dk Sürgü Barı)
+  window.onBreakSliderChange = function(rawVal) {
+    const mins = parseInt(rawVal, 10);
+    const clamped = isNaN(mins) ? 45 : clamp(mins, 30, 90);
+    formState.break_min = clamped;
+    document.getElementById("lblBreakMin").textContent = `${clamped} dk`;
+    document.getElementById("uiBreakTierBadge").textContent = classifyBreakTier(clamped);
     markCardStatus("cardQ3", "stQ3", true);
     refreshSubmitState();
   };
@@ -1315,8 +1326,8 @@
       0, 1
     ).toFixed(2);
 
-    // 2) V2: Zaman Sabırsızlığı [0..1] (Genel anketle aynı /70 ve /30 ölçekleri)
-    const breakTight = clamp((90 - formState.break_min) / 70, 0, 1);
+    // 2) V2: Zaman Sabırsızlığı [0..1] (30..90 dk ölçeği -> /60)
+    const breakTight = clamp((90 - formState.break_min) / 60, 0, 1);
     const fastMealPick = clamp((35 - estimatedMealTimeMin) / 30, 0, 1);
     const V2_Zaman_Sabirsizligi = +clamp(
       0.35 * breakTight +
