@@ -719,7 +719,6 @@
         <div class="card-title">🧭 Başlangıç: Günlük Rutinin</div>
         <span id="step0StatusChip" style="font-size:0.72rem; color:var(--amber); font-weight:800;">Seçim Bekleniyor</span>
       </div>
-      
 
       <div style="font-size:0.78rem; font-weight:700; color:var(--gold); margin-bottom:6px; display:flex; justify-content:space-between;">
         <span>1. Şu Anki Modun (Alana Dokun):</span>
@@ -736,12 +735,12 @@
 
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
         <div id="boxBreakMin" style="background:var(--surface-2); padding:10px; border-radius:10px; border:1.5px solid #333; transition: all 0.2s;">
-          <div style="font-size:0.73rem; color:var(--gold);">⏱ <b> Öğle Arası Boş Süren:<b> </div>
+          <div style="font-size:0.73rem; color:var(--gold);">⏱ <b>Öğle Arası Boş Süren:</b></div>
           <div style="font-size:0.88rem; font-weight:800; color:var(--amber); margin:4px 0;" id="lblBreakMin">Seçilmedi</div>
           <input type="range" id="sliderBreakMin" min="30" max="90" step="5" value="40">
         </div>
         <div id="boxNormBudget" style="background:var(--surface-2); padding:10px; border-radius:10px; border:1.5px solid #333; transition: all 0.2s;">
-          <div style="font-size:0.73rem; color:var(--gold);">💳 <b>Günlük Yemek Bütçen:<b> </div>
+          <div style="font-size:0.73rem; color:var(--gold);">💳 <b>Günlük Yemek Bütçen:</b></div>
           <div style="font-size:0.88rem; font-weight:800; color:var(--amber); margin:4px 0;" id="lblNormBudget">Seçilmedi</div>
           <input type="range" id="sliderNormBudget" min="120" max="500" step="10" value="240">
         </div>
@@ -759,7 +758,7 @@
       </div>
       <div class="chip-grid" id="pastMealsGrid"></div>
 
-      <!-- SEÇİLEN YEMEKLERİN GERÇEK FİYAT BARLARI -->
+      <!-- SEÇİLEN YEMEKLERİN GERÇEK FİYAT BARLARI (60 TL - 500 TL) -->
       <div class="past-price-panel" id="pastMealsPricePanel">
         <div style="font-size:0.75rem; font-weight:800; color:var(--gold);">
           💰 Seçtiğin Yemeklere Gerçekte Kaç TL Ödedin? (Barı Kaydır):
@@ -786,7 +785,7 @@
         <button type="button" class="undo-btn" id="btnUndoQuizei" disabled onclick="undoQuizeiMatch()">↩ Geri Al</button>
       </div>
       <div class="card-sub">
-         <b>İkisi arasında kararsız kaldıysan alttan karıştırabilirsin.<b>
+        <b>İkisi arasında kararsız kaldıysan alttan karıştırabilirsin.</b>
       </div>
 
       <!-- SADE 4 AŞAMALI TUR GÖSTERGESİ -->
@@ -813,7 +812,7 @@
       </div>
 
       <button type="button" class="shuffle-btn" id="btnShuffleQuizei" onclick="shuffleQuizeiPair()">
-        🔀 İkisini de Seviyorum — Karıştır 
+        🔀 İkisini de Seviyorum — Karıştır
       </button>
       <div class="shuffle-toast" id="shuffleToast"></div>
     </div>
@@ -964,7 +963,7 @@
   <div class="modal-card">
     <div style="font-size:0.98rem; font-weight:800; color:var(--gold);">👤 Nickname Belirle</div>
     <div style="font-size:0.76rem; color:var(--muted); line-height:1.45;">
-     
+
     </div>
     <input type="text" class="text-inp" id="inpUserModal" placeholder="Örn: Berkay_04 veya Katilimci_12">
     <button type="button" class="btn-primary" style="padding:11px;" onclick="saveUserModal()">Kaydet ve Başla ➔</button>
@@ -1426,17 +1425,19 @@
     panel.classList.add("show");
     rowsContainer.innerHTML = baselineState.past3Meals.map((entry, idx) => {
       const m = allMeals16.find(item => item.id === entry.id);
+      const safePrice = clamp(entry.price, 60, 500);
+      entry.price = safePrice;
       return `
         <div class="past-price-row">
           <div class="past-price-top">
             <span>${idx + 1}. ${m ? m.emoji + ' ' + m.short : entry.id}</span>
-            <span class="past-price-val" id="pastPriceVal_${idx}">${entry.price} TL</span>
+            <span class="past-price-val" id="pastPriceVal_${idx}">${safePrice} TL</span>
           </div>
-          <input type="range" min="40" max="550" step="5" value="${entry.price}"
+          <input type="range" min="60" max="500" step="5" value="${safePrice}"
                  oninput="updatePastMealPrice(${idx}, this.value)">
           <div class="past-price-scale">
-            <span>40 TL</span>
-            <span>550 TL</span>
+            <span>60 TL</span>
+            <span>500 TL</span>
           </div>
         </div>
       `;
@@ -1444,7 +1445,7 @@
   }
 
   window.updatePastMealPrice = function(idx, rawVal) {
-    const val = parseInt(rawVal, 10);
+    const val = clamp(parseInt(rawVal, 10) || 60, 60, 500);
     if (baselineState.past3Meals[idx]) {
       baselineState.past3Meals[idx].price = val;
       const lbl = document.getElementById(`pastPriceVal_${idx}`);
@@ -1499,7 +1500,8 @@
   window.addPastMeal = function(dId) {
     if (baselineState.past3Meals.length < 3) {
       const m = allMeals16.find(item => item.id === dId);
-      baselineState.past3Meals.push({ id: dId, price: m ? m.price : 150 });
+      const initialPrice = clamp(m ? m.price : 150, 60, 500);
+      baselineState.past3Meals.push({ id: dId, price: initialPrice });
       renderStep0Selections();
     }
   };
@@ -1631,7 +1633,7 @@
     }
 
     const titleEl = document.getElementById("qStageTitle");
-    titleEl.textContent = `🍽️  Öğle yemeği için hangisini seçerdin? Fiyatı ve süresini de düşünerek dokun.`;
+    titleEl.textContent = `🍽️ Öğle yemeği için hangisini seçerdin? Fiyatı ve süresini de düşünerek dokun.`;
     titleEl.style.color = theme.color;
 
     document.getElementById("roundLabelText").textContent = theme.label;
@@ -1672,8 +1674,8 @@
     if (remainingInRound >= 4) {
       shuffleBtn.disabled = false;
       shuffleBtn.textContent = remainingInRound >= 6
-        ? `🔀 İkisini de Seviyorum — Karıştır `
-        : `🔀 İkisini de Seviyorum — Eşleşmeleri Karıştır `;
+        ? `🔀 İkisini de Seviyorum — Karıştır`
+        : `🔀 İkisini de Seviyorum — Eşleşmeleri Karıştır`;
     } else {
       shuffleBtn.disabled = true;
       shuffleBtn.textContent = qMatchIdx === 14
